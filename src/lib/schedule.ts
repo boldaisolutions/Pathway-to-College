@@ -101,6 +101,9 @@ export const MONTHS = ["January", "February", "March", "April", "May", "June", "
 export const MON_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 export const DOW_ABBR = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
+/** Last day the written plan covers (robotics season end). */
+export const PLAN_END = "2027-04-29";
+
 // ---------- phases -----------------------------------------------------------
 
 type Phase = { key: string; label: string; start: string; end: string };
@@ -392,6 +395,47 @@ export const TO_CONFIRM = [
   "PSAT day in April, and PSAT 10 vs 8/9",
   "Whether robotics meets over Christmas break",
   "What time he actually gets home from school (2:30 PM assumed)",
+];
+
+// ---------- written plan (verbiage shown on the site + printout) -------------
+
+export const TIMELINE: { when: string; what: string; means: string }[] = [
+  { when: "Dec 1 – 18", what: "School weeks; robotics Tue/Thu 6–8 PM", means: "Weekdays: class work + invention & Science-and-Engineering focus blocks. Test-out study and essays on the weekends." },
+  { when: "Dec 19 – Jan 3", what: "Christmas break — a big push", means: "Two focused blocks per work day (invention, S&E, test-out, PSAT), around the off days. PSAT diagnostic taken over break." },
+  { when: "Mon, Jan 4", what: "Back to school; robotics season starts (Mon/Tue/Thu/Fri 5:30–9 PM + Saturday)", means: "Test-out prep, S&E experiments, weekly PSAT begins." },
+  { when: "Sat, Feb 6", what: "Test-out exam", means: "After this, that time goes back to PSAT and projects." },
+  { when: "Feb 10 – Mar 17", what: "Robotics continues", means: "S&E data, report, and board; invention build on Wednesdays." },
+  { when: "Fri, Mar 19", what: "SMSEF, 9:00 AM – 3:00 PM", means: "Science & Engineering Fair day." },
+  { when: "~Mar 22 – 26", what: "Invention competition (tentative)", means: "Invention gets every free project slot after SMSEF." },
+  { when: "April", what: "PSAT (school picks the day)", means: "Final PSAT review." },
+  { when: "Thu, Apr 29", what: "Robotics season ends", means: "Schedule lightens from Apr 30." },
+];
+
+export const PSAT_SESSIONS: { day: string; focus: string; parts: string[] }[] = [
+  { day: "Friday", focus: "Reading & Writing", parts: ["Vocabulary & reading warm-up (10)", "Reading comprehension (20)", "Grammar, punctuation, writing (20)", "Review wrong answers (10)"] },
+  { day: "Saturday", focus: "Math", parts: ["Formulas & concepts (10)", "Algebra & advanced math (20)", "Data analysis & geometry (20)", "Review wrong answers (10)"] },
+  { day: "Sunday", focus: "Mixed", parts: ["Reading & Writing questions (20)", "Math questions (20)", "Review missed questions (15)", "Note next week's focus (5)"] },
+];
+
+export const PSAT_MONTHLY: { month: string; goal: string }[] = [
+  { month: "December", goal: "No weekly PSAT yet. One diagnostic practice test over break; list weak spots." },
+  { month: "January", goal: "Build the basics: reading, grammar, algebra, charts & graphs." },
+  { month: "February", goal: "Drill the weak spots with timed sets." },
+  { month: "March", goal: "One full-length practice test early in the month; review every miss." },
+  { month: "April", goal: "Final full practice test 1–2 weeks out; light review; sleep." },
+];
+
+export const PROJECT_MILESTONES: { project: string; deadline: string; dec: string; janFeb: string; marApr: string }[] = [
+  { project: "Test-out exam", deadline: "Sat, Feb 6", dec: "Study on weekends, essays on weekends, big push over break", janFeb: "Wednesday & Sunday prep; done Feb 6", marApr: "—" },
+  { project: "Science & Engineering (SMSEF)", deadline: "Fri, Mar 19", dec: "Question, hypothesis, experiment design", janFeb: "Experiments, data, analysis", marApr: "Board, report, practice talk, compete Mar 19" },
+  { project: "Invention", deadline: "~week of Mar 22", dec: "Problem, concept, materials list, sketches (starts Dec 4)", janFeb: "Build & test (break + Feb Wednesdays)", marApr: "Finish & rehearse after SMSEF" },
+  { project: "PSAT", deadline: "April", dec: "Diagnostic test over break", janFeb: "Weekly practice", marApr: "Practice tests, April exam" },
+];
+
+export const WEEKEND_NOTES = [
+  "Saturday is built around robotics (season only). PSAT Math 60 min before or after; one project session only if a deadline needs it; otherwise free.",
+  "Sunday is family and reset: church & family meal, laundry, organize for the week, then test-out review (until Feb 6) or PSAT mixed practice.",
+  "Before Christmas break, test-out study and essays live on the weekend; weekdays stay for class work plus invention and Science & Engineering.",
 ];
 
 /** Big milestones, always shown on the Schedule page so they're visible from any view. */

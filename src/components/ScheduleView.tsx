@@ -96,11 +96,16 @@ export function ScheduleView({ today, rows: initialRows }: { today: string; rows
             </button>
           ))}
         </div>
-        {tab !== "month" && (
-          <button onClick={() => setAnchor(today)} className="text-[12.5px] font-semibold text-accent hover:text-accent-hover">
-            Jump to today
-          </button>
-        )}
+        <div className="flex items-center gap-3">
+          {tab !== "month" && (
+            <button onClick={() => setAnchor(today)} className="text-[12.5px] font-semibold text-accent hover:text-accent-hover">
+              Jump to today
+            </button>
+          )}
+          <a href="/schedule/print" className="rounded-btn border border-border-input px-3.5 py-[7px] text-[12.5px] font-semibold text-ink-3 transition hover:border-accent hover:text-accent">
+            Full plan / print →
+          </a>
+        </div>
       </div>
 
       {/* Always-visible key dates with countdowns */}
