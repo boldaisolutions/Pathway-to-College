@@ -23,7 +23,7 @@ import {
   type BlockKind,
   type DaySchedule,
 } from "@/lib/schedule";
-import { CHECKABLE_KINDS, pointsFor, blockKey, levelFor } from "@/lib/engagement";
+import { CHECKABLE_KINDS, pointsFor, blockKey, levelFor, totalPoints, streakFromRows, weekCounts, goalProgress, earnedBadges, daysUntil, type CompletionRow } from "@/lib/engagement";
 import { toggleCompletion } from "@/app/(app)/schedule/actions";
 
 const DOW_FULL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -33,28 +33,39 @@ function prettyDate(s: string): string {
   return `${DOW_FULL[d.getDay()]}, ${MON_ABBR[d.getMonth()]} ${d.getDate()}`;
 }
 
-export function ScheduleView({ today, doneKeys, points, streak }: { today: string; doneKeys: string[]; points: number; streak: number }) {
+export function ScheduleView({ today, rows: initialRows }: { today: string; rows: CompletionRow[] }) {
   const router = useRouter();
   const [tab, setTab] = useState<"today" | "week" | "month">("today");
   const [anchor, setAnchor] = useState(today);
-  const [done, setDone] = useState<Set<string>>(new Set(doneKeys));
-  const [pts, setPts] = useState(points);
+  const [rows, setRows] = useState<CompletionRow[]>(initialRows);
   const [, start] = useTransition();
   const [toast, setToast] = useState<string | null>(null);
+
+  const done = new Set(rows.map((r) => r.item_key));
+  const points = totalPoints(rows);
+  const streak = streakFromRows(rows, today);
+
+  function flash(msg: string, ms = 1600) {
+    setToast(msg);
+    setTimeout(() => setToast(null), ms);
+  }
 
   function toggle(dateIso: string, b: Block) {
     const key = blockKey(dateIso, b.label);
     const isDone = done.has(key);
     const p = pointsFor(b.kind);
-    // optimistic
-    const next = new Set(done);
-    if (isDone) { next.delete(key); setPts((x) => Math.max(0, x - p)); }
-    else {
-      next.add(key); setPts((x) => x + p);
-      setToast(`+${p} points${b.kind === "robotics" ? " · robotics 🤖" : ""}`);
-      setTimeout(() => setToast(null), 1600);
+    let next: CompletionRow[];
+    if (isDone) {
+      next = rows.filter((r) => r.item_key !== key);
+    } else {
+      next = [...rows, { item_key: key, kind: b.kind, done_on: dateIso, points: p }];
+      // Day-complete celebration if this was the last checkable block of the day.
+      const dayBlocks = scheduleForDate(dateIso).blocks.filter((x) => CHECKABLE_KINDS.includes(x.kind));
+      const doneNow = dayBlocks.filter((x) => next.some((r) => r.item_key === blockKey(dateIso, x.label))).length;
+      if (dayBlocks.length > 0 && doneNow === dayBlocks.length) flash("Day complete! 🎉  +" + p, 2600);
+      else flash(`+${p} points${b.kind === "robotics" ? " · 🤖" : b.kind === "psat" ? " · 📘" : ""}`);
     }
-    setDone(next);
+    setRows(next);
     start(async () => {
       await toggleCompletion({ itemKey: key, kind: b.kind, label: b.label, points: p, doneOn: dateIso });
       router.refresh();
@@ -69,8 +80,8 @@ export function ScheduleView({ today, doneKeys, points, streak }: { today: strin
         </div>
       )}
 
-      {/* Stats + tabs */}
-      <StatsBar streak={streak} points={pts} today={today} done={done} />
+      {/* Stats */}
+      <StatsBar streak={streak} points={points} today={today} done={done} />
 
       <div className="flex items-center justify-between gap-3">
         <div className="inline-flex rounded-card border border-border bg-surface p-1">
@@ -92,12 +103,15 @@ export function ScheduleView({ today, doneKeys, points, streak }: { today: strin
         )}
       </div>
 
-      {/* Always-visible key dates (top, so upcoming milestones are never missed) */}
+      {/* Always-visible key dates with countdowns */}
       <KeyDatesStrip today={today} onPick={(s) => { setAnchor(s); setTab("today"); }} />
 
       {tab === "today" && <TodayView day={scheduleForDate(anchor)} isToday={anchor === today} done={done} onToggle={toggle} onShift={(n) => setAnchor(addDays(anchor, n))} />}
       {tab === "week" && <WeekView anchor={anchor} today={today} onShift={(n) => setAnchor(addDays(anchor, n * 7))} onPick={(s) => { setAnchor(s); setTab("today"); }} />}
       {tab === "month" && <MonthView anchor={anchor} today={today} onShift={(n) => setAnchor(shiftMonth(anchor, n))} onPick={(s) => { setAnchor(s); setTab("today"); }} />}
+
+      {/* Weekly goals + badges */}
+      <GoalsBadges rows={rows} today={today} streak={streak} points={points} />
 
 
       {/* Rules + to-confirm */}
@@ -405,12 +419,69 @@ function KeyDatesStrip({ today, onPick }: { today: string; onPick: (s: string) =
                 {tbd && <span className="text-[10px] font-semibold text-ink-placeholder">TBD</span>}
               </div>
               <div className="mt-1.5 text-[12.5px] font-semibold leading-snug text-ink-2">{e.title}</div>
+              {!tbd && !past && (
+                <div className="mt-1 font-mono text-[11px] font-bold" style={{ color: fg }}>
+                  {daysUntil(e.date, today) === 0 ? "today" : daysUntil(e.date, today) === 1 ? "tomorrow" : `in ${daysUntil(e.date, today)} days`}
+                </div>
+              )}
               {(e.time || e.note) && <div className="mt-0.5 text-[11px] text-ink-muted">{e.time || e.note}</div>}
             </button>
           );
         })}
       </div>
     </section>
+  );
+}
+
+// ---------- weekly goals + badges --------------------------------------------
+
+function Ring({ done, target, color }: { done: number; target: number; color: string }) {
+  const pct = Math.min(1, done / target);
+  const r = 20;
+  const c = 2 * Math.PI * r;
+  return (
+    <svg width={52} height={52} viewBox="0 0 52 52" className="shrink-0">
+      <circle cx={26} cy={26} r={r} fill="none" stroke="#efeeea" strokeWidth={6} />
+      <circle cx={26} cy={26} r={r} fill="none" stroke={color} strokeWidth={6} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct)} transform="rotate(-90 26 26)" />
+      <text x={26} y={30} textAnchor="middle" className="fill-ink-2 font-mono text-[12px] font-bold">{done}/{target}</text>
+    </svg>
+  );
+}
+
+function GoalsBadges({ rows, today, streak, points }: { rows: CompletionRow[]; today: string; streak: number; points: number }) {
+  const wc = weekCounts(rows, weekStart(today));
+  const goals = goalProgress(wc);
+  const badges = earnedBadges(rows, streak, points);
+  const earned = badges.filter((b) => b.earned);
+  return (
+    <div className="grid grid-cols-1 gap-[14px] lg:grid-cols-2">
+      <section className="card p-5">
+        <h3 className="mb-3 text-[14px] font-bold">This week&apos;s goals</h3>
+        <div className="space-y-3">
+          {goals.map((g) => (
+            <div key={g.key} className="flex items-center gap-3">
+              <Ring done={Math.min(g.done, g.target)} target={g.target} color={g.tint[1]} />
+              <div className="flex-1">
+                <div className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-2">{g.emoji} {g.label}</div>
+                <div className="text-[12px] text-ink-muted">{g.done >= g.target ? "Done — nice work! 🎉" : `${g.target - g.done} to go this week`}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="card p-5">
+        <h3 className="mb-1 text-[14px] font-bold">Badges</h3>
+        <p className="mb-3 text-[12px] text-ink-muted">{earned.length} of {badges.length} earned</p>
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+          {badges.map((b) => (
+            <div key={b.id} className="flex flex-col items-center rounded-card border border-border-inner p-2 text-center" style={{ opacity: b.earned ? 1 : 0.4 }} title={b.hint}>
+              <span className="text-[22px]" style={{ filter: b.earned ? "none" : "grayscale(1)" }}>{b.emoji}</span>
+              <span className="mt-1 text-[10px] font-semibold leading-tight text-ink-3">{b.label}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
   );
 }
 
