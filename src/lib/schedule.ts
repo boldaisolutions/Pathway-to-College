@@ -120,20 +120,13 @@ export function phaseFor(s: string): Phase {
 // ---------- fixed events & break sessions -----------------------------------
 
 const EVENTS: SchedEvent[] = [
-  // Christmas break sessions (mornings / early afternoon)
-  { date: "2026-12-21", title: "Invention: refine design & plan the build", time: "90 min", kind: "project" },
-  { date: "2026-12-22", title: "Test-out exam prep", time: "60 min", kind: "project" },
-  { date: "2026-12-23", title: "Science & Engineering: experiment design", time: "90 min", kind: "project" },
+  // Christmas break off days (the push works around these)
   { date: "2026-12-24", title: "Christmas — off", kind: "off" },
   { date: "2026-12-25", title: "Christmas — off", kind: "off" },
   { date: "2026-12-26", title: "Christmas — off", kind: "off" },
   { date: "2026-12-27", title: "Christmas — off", kind: "off" },
-  { date: "2026-12-28", title: "Invention: start prototype build", time: "90 min", kind: "project" },
-  { date: "2026-12-29", title: "Test-out exam prep", time: "60 min", kind: "project" },
-  { date: "2026-12-30", title: "Science & Engineering: gather materials", time: "90 min", kind: "project" },
   { date: "2026-12-31", title: "New Year's — off", kind: "off" },
   { date: "2027-01-01", title: "New Year's — off", kind: "off" },
-  { date: "2027-01-02", title: "PSAT diagnostic practice test", time: "~2 hrs", kind: "psat" },
   // Season + milestones
   { date: "2027-01-04", title: "Robotics season starts", note: "Mon/Tue/Thu/Fri 5:30–9 PM + Saturday", kind: "robotics" },
   { date: "2027-02-09", title: "Test-out exam", kind: "event", note: "After this, that time goes back to PSAT & projects" },
@@ -145,6 +138,44 @@ const EVENTS: SchedEvent[] = [
 export function eventsForDate(s: string): SchedEvent[] {
   return EVENTS.filter((e) => e.date === s);
 }
+
+// Christmas break "big push": two focused blocks per work day (AM + PM), around
+// the off days (Dec 24–27, New Year's) and Sundays. Invention, Science &
+// Engineering, test-out prep, and the PSAT diagnostic all move forward.
+const BREAK_PLAN: Record<string, Block[]> = {
+  "2026-12-19": [
+    { start: "09:30", end: "11:00", label: "Invention: lock concept & finalize materials", kind: "project" },
+    { start: "13:30", end: "15:00", label: "Science & Engineering: experiment design", kind: "project" },
+  ],
+  "2026-12-21": [
+    { start: "09:30", end: "11:00", label: "Invention: start prototype build", kind: "project" },
+    { start: "13:30", end: "15:00", label: "Test-out: study & practice questions", kind: "project" },
+  ],
+  "2026-12-22": [
+    { start: "09:30", end: "11:00", label: "Science & Engineering: run experiment & record data", kind: "project" },
+    { start: "13:30", end: "15:00", label: "Test-out: essay draft", kind: "project" },
+  ],
+  "2026-12-23": [
+    { start: "09:30", end: "11:00", label: "Invention: build & test", kind: "project" },
+    { start: "13:30", end: "15:00", label: "Science & Engineering: analyze data", kind: "project" },
+  ],
+  "2026-12-28": [
+    { start: "09:30", end: "11:00", label: "Invention: refine prototype", kind: "project" },
+    { start: "13:30", end: "15:00", label: "Test-out: full practice exam", kind: "project" },
+  ],
+  "2026-12-29": [
+    { start: "09:30", end: "11:00", label: "Science & Engineering: report draft & board", kind: "project" },
+    { start: "13:30", end: "15:00", label: "Test-out: essay revise", kind: "project" },
+  ],
+  "2026-12-30": [
+    { start: "09:30", end: "11:00", label: "Invention: finish prototype & document", kind: "project" },
+    { start: "13:30", end: "15:00", label: "PSAT: diagnostic prep", kind: "psat" },
+  ],
+  "2027-01-02": [
+    { start: "09:30", end: "11:30", label: "PSAT diagnostic practice test (~2 hrs)", kind: "psat" },
+    { start: "13:30", end: "14:30", label: "Invention: photos, notes & next steps", kind: "project" },
+  ],
+};
 
 // Wednesday project rotation during robotics season (by date).
 const WED_PROJECT: Record<string, string> = {
@@ -169,23 +200,23 @@ function wedProject(s: string): string {
   return "Project block";
 }
 
-// December-weeks focus block (Mon/Wed/Fri 4:45–5:30), by date so invention can
-// start before Christmas break alongside test-out and Science & Engineering.
+// December-weeks focus block (Mon/Wed/Fri 4:45–5:30), by date. Before break,
+// weekday focus is INVENTION and SCIENCE & ENGINEERING only — test-out study
+// and essays move to the weekends; weekdays are class work + these projects.
 const DEC_FOCUS: Record<string, { label: string; detail: string }> = {
   "2026-12-02": { label: "Science & Engineering", detail: "Research question & hypothesis" },
   "2026-12-04": { label: "Invention: problem & concept", detail: "Define the problem; first concept" },
-  "2026-12-07": { label: "Test-out: study", detail: "Topics, notes, practice questions" },
-  "2026-12-09": { label: "Science & Engineering", detail: "Experiment design" },
-  "2026-12-11": { label: "Invention: materials list", detail: "What to build it from" },
-  "2026-12-14": { label: "Test-out: study", detail: "Topics, notes, practice questions" },
-  "2026-12-16": { label: "Invention: design sketches", detail: "Sketch and refine the design" },
-  "2026-12-18": { label: "Test-out: essay", detail: "Outline → draft → revise" },
+  "2026-12-07": { label: "Science & Engineering", detail: "Experiment design" },
+  "2026-12-09": { label: "Invention: materials list", detail: "What to build it from" },
+  "2026-12-11": { label: "Science & Engineering", detail: "Plan experiments & gather materials" },
+  "2026-12-14": { label: "Invention: design sketches", detail: "Sketch and refine the design" },
+  "2026-12-16": { label: "Science & Engineering", detail: "Prep materials to start in January" },
+  "2026-12-18": { label: "Invention: refine design", detail: "Tighten the concept before break" },
 };
 function decFocus(s: string, dow: number): { label: string; detail: string } {
   if (DEC_FOCUS[s]) return DEC_FOCUS[s];
-  if (dow === 1) return { label: "Test-out: study", detail: "Topics, notes, practice questions" };
-  if (dow === 3) return { label: "Science & Engineering", detail: "Research question & hypothesis" };
-  return { label: "Test-out: essay", detail: "Outline → draft → revise" }; // Fri
+  if (dow === 5) return { label: "Invention: build", detail: "Work the current invention step" };
+  return { label: "Science & Engineering", detail: "Advance the fair project" };
 }
 
 // ---------- daily templates --------------------------------------------------
@@ -264,11 +295,13 @@ function seasonSaturday(s: string): Block[] {
   ];
 }
 
-// December Saturdays: no robotics and no PSAT yet (both start in January).
+// December Saturdays: no robotics or PSAT yet (both start in January). Test-out
+// study and essay live on the weekend until Christmas break.
 function decSaturday(): Block[] {
   return [
-    { start: "09:00", end: "11:00", label: "Optional: 60-min essay writing if behind — otherwise free", kind: "project" },
-    { start: "11:00", end: "21:00", label: "Free time, family", kind: "free" },
+    { start: "09:30", end: "10:45", label: "Test-out: study", kind: "project", detail: "Topics, notes, practice questions" },
+    { start: "11:00", end: "12:15", label: "Test-out: essay", kind: "project", detail: "Outline → draft → revise" },
+    { start: "12:15", end: "21:00", label: "Free time, family", kind: "free" },
   ];
 }
 
@@ -299,13 +332,17 @@ export function scheduleForDate(s: string): DaySchedule {
   if (isOff) {
     blocks = [{ start: "00:00", end: "23:59", label: events.find((e) => e.kind === "off")!.title, kind: "off" }];
   } else if (phase.key === "break") {
-    // Break: the day's session (if any) plus "rest of the day is his".
-    const session = events.find((e) => e.kind === "project" || e.kind === "psat");
-    if (session) {
-      blocks = [
-        { start: "10:00", end: "12:00", label: session.title, kind: session.kind, detail: session.time },
-        { start: "12:00", end: "23:59", label: "Free — every other hour is his", kind: "free" },
-      ];
+    if (BREAK_PLAN[s]) {
+      // Interleave the planned AM/PM work blocks with breaks and free time.
+      const plan = BREAK_PLAN[s];
+      blocks = [];
+      let prev = "09:00";
+      for (const b of plan) {
+        if (b.start > prev) blocks.push({ start: prev, end: b.start, label: "Free / break", kind: "free" });
+        blocks.push(b);
+        prev = b.end;
+      }
+      blocks.push({ start: prev, end: "23:59", label: "Free — the rest of the day is his", kind: "free" });
     } else {
       blocks = [{ start: "00:00", end: "23:59", label: dow === 0 ? "Family, laundry, get ready for the week" : "Free day", kind: dow === 0 ? "family" : "free" }];
     }
@@ -360,6 +397,7 @@ export const TO_CONFIRM = [
 /** Big milestones, always shown on the Schedule page so they're visible from any view. */
 export const KEY_DATES: SchedEvent[] = [
   { date: "2026-12-04", title: "Invention work begins", kind: "project", note: "Concept → materials → sketches in December" },
+  { date: "2026-12-19", title: "Christmas break — big push", kind: "project", note: "Two focused blocks per work day" },
   { date: "2027-01-02", title: "PSAT diagnostic practice test", kind: "psat" },
   { date: "2027-01-04", title: "Robotics season starts", kind: "robotics", note: "+ Saturdays begin" },
   { date: "2027-02-09", title: "Test-out exam", kind: "event" },
