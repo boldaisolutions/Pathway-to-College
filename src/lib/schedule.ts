@@ -129,7 +129,7 @@ const EVENTS: SchedEvent[] = [
   { date: "2027-01-01", title: "New Year's — off", kind: "off" },
   // Season + milestones
   { date: "2027-01-04", title: "Robotics season starts", note: "Mon/Tue/Thu/Fri 5:30–9 PM + Saturday", kind: "robotics" },
-  { date: "2027-02-09", title: "Test-out exam", kind: "event", note: "After this, that time goes back to PSAT & projects" },
+  { date: "2027-02-06", title: "Test-out exam", kind: "event", note: "After this, that time goes back to PSAT & projects" },
   { date: "2027-03-19", title: "SMSEF — Science & Engineering Fair", time: "9:00 AM – 3:00 PM", kind: "event" },
   { date: "2027-03-22", title: "Invention Competition (tentative)", note: "~Mar 22–26; invention gets every free slot after SMSEF", kind: "event" },
   { date: "2027-04-29", title: "Robotics season ends", note: "Schedule lightens from Apr 30", kind: "robotics" },
@@ -183,7 +183,7 @@ const WED_PROJECT: Record<string, string> = {
   "2027-01-13": "Test-out exam prep",
   "2027-01-20": "Science & Engineering: run experiments",
   "2027-01-27": "Test-out exam prep",
-  "2027-02-03": "Test-out final review (exam Tue Feb 9)",
+  "2027-02-03": "Test-out final review (exam Sat Feb 6)",
   "2027-02-10": "Science & Engineering: data & report",
   "2027-02-17": "Invention: build & test",
   "2027-02-24": "Science & Engineering: report & board",
@@ -306,7 +306,7 @@ function decSaturday(): Block[] {
 }
 
 function sunday(s: string): Block[] {
-  const review = s <= "2027-02-09" ? "Test-out review" : "PSAT mixed practice";
+  const review = s <= "2027-02-06" ? "Test-out review" : "PSAT mixed practice";
   return [
     { start: "09:00", end: "13:00", label: "Church & family", kind: "family" },
     { start: "13:00", end: "16:00", label: "Family meal", kind: "family" },
@@ -314,7 +314,7 @@ function sunday(s: string): Block[] {
     { start: "16:30", end: "17:30", label: "Wash & dry laundry", kind: "personal" },
     { start: "17:30", end: "18:00", label: "Fold & put away", kind: "personal" },
     { start: "18:00", end: "18:30", label: "Organize room & backpack; check the week's assignments", kind: "homework" },
-    { start: "18:30", end: "19:30", label: review, kind: s <= "2027-02-09" ? "project" : "psat" },
+    { start: "18:30", end: "19:30", label: review, kind: s <= "2027-02-06" ? "project" : "psat" },
     { start: "19:30", end: "21:00", label: "Lay out Monday's clothes, relax, bed", kind: "personal" },
   ];
 }
@@ -400,7 +400,7 @@ export const KEY_DATES: SchedEvent[] = [
   { date: "2026-12-19", title: "Christmas break — big push", kind: "project", note: "Two focused blocks per work day" },
   { date: "2027-01-02", title: "PSAT diagnostic practice test", kind: "psat" },
   { date: "2027-01-04", title: "Robotics season starts", kind: "robotics", note: "+ Saturdays begin" },
-  { date: "2027-02-09", title: "Test-out exam", kind: "event" },
+  { date: "2027-02-06", title: "Test-out exam", kind: "event" },
   { date: "2027-03-19", title: "SMSEF — Science & Engineering Fair", time: "9 AM – 3 PM", kind: "event" },
   { date: "2027-03-22", title: "Invention Competition", kind: "event", note: "Tentative (~Mar 22–26)" },
   { date: "2027-04-01", title: "PSAT 10 / 8–9 exam", kind: "psat", note: "April — school picks the exact day" },
