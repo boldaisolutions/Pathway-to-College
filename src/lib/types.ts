@@ -347,6 +347,16 @@ export type CollegeFitProfile = {
   updated_at: string;
 }
 
+export type DayCompletion = {
+  student_id: string;
+  item_key: string;
+  kind: string;
+  label: string;
+  points: number;
+  done_on: string;
+  created_at: string;
+}
+
 /**
  * Minimal Database shape for @supabase/ssr generics. We keep Row/Insert/Update
  * loose (Partial) where the trigger/defaults fill columns.
@@ -392,6 +402,7 @@ export type Database = {
       aid_awards: Table<AidAward>;
       documents: Table<VaultDocument>;
       college_fit_profile: Table<CollegeFitProfile>;
+      day_completions: Table<DayCompletion>;
       roadmap_milestones: Table<RoadmapMilestone>;
       coach_messages: Table<CoachMessage>;
     };
