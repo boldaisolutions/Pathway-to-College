@@ -17,6 +17,7 @@ import {
   DOW_ABBR,
   SCHEDULE_RULES,
   TO_CONFIRM,
+  KEY_DATES,
   type Block,
   type BlockKind,
   type DaySchedule,
@@ -59,6 +60,9 @@ export function ScheduleView({ today }: { today: string }) {
       {tab === "today" && <TodayView day={scheduleForDate(anchor)} isToday={anchor === today} onShift={(n) => setAnchor(addDays(anchor, n))} />}
       {tab === "week" && <WeekView anchor={anchor} today={today} onShift={(n) => setAnchor(addDays(anchor, n * 7))} onPick={(s) => { setAnchor(s); setTab("today"); }} />}
       {tab === "month" && <MonthView anchor={anchor} today={today} onShift={(n) => setAnchor(shiftMonth(anchor, n))} onPick={(s) => { setAnchor(s); setTab("today"); }} />}
+
+      {/* Always-visible key dates */}
+      <KeyDatesStrip today={today} onPick={(s) => { setAnchor(s); setTab("today"); }} />
 
       {/* Rules + to-confirm */}
       <div className="grid grid-cols-1 gap-[14px] lg:grid-cols-2">
@@ -267,6 +271,43 @@ function MonthEvents({ year, month, onPick }: { year: number; month: number; onP
                 <div className="text-[13px] font-semibold text-ink-2">{r.title}</div>
                 <div className="text-[11.5px] text-ink-muted">{DOW_ABBR[d.getDay()]}{r.time ? ` · ${r.time}` : ""}</div>
               </div>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+// ---------- key dates strip --------------------------------------------------
+
+function KeyDatesStrip({ today, onPick }: { today: string; onPick: (s: string) => void }) {
+  const upcoming = KEY_DATES.filter((e) => e.date >= today);
+  const list = upcoming.length ? upcoming : KEY_DATES;
+  return (
+    <section className="card p-5">
+      <h3 className="mb-3 text-[14px] font-bold">Key dates ahead</h3>
+      <div className="flex gap-2.5 overflow-x-auto pb-1">
+        {list.map((e, i) => {
+          const [bg, fg] = KIND_COLOR[e.kind];
+          const d = parseIso(e.date);
+          const tbd = (e.note || "").toLowerCase().includes("school picks");
+          const past = e.date < today;
+          return (
+            <button
+              key={i}
+              onClick={() => onPick(e.date)}
+              className="flex w-[150px] shrink-0 flex-col rounded-card border border-border-inner p-3 text-left transition hover:border-accent"
+              style={{ opacity: past ? 0.55 : 1 }}
+            >
+              <div className="flex items-center gap-1.5">
+                <span className="rounded-chip px-1.5 py-[1px] text-[10px] font-bold uppercase" style={{ background: bg, color: fg }}>
+                  {tbd ? MON_ABBR[d.getMonth()] : `${MON_ABBR[d.getMonth()]} ${d.getDate()}`}
+                </span>
+                {tbd && <span className="text-[10px] font-semibold text-ink-placeholder">TBD</span>}
+              </div>
+              <div className="mt-1.5 text-[12.5px] font-semibold leading-snug text-ink-2">{e.title}</div>
+              {(e.time || e.note) && <div className="mt-0.5 text-[11px] text-ink-muted">{e.time || e.note}</div>}
             </button>
           );
         })}

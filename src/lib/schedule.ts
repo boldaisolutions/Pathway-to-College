@@ -138,7 +138,7 @@ const EVENTS: SchedEvent[] = [
   { date: "2027-01-04", title: "Robotics season starts", note: "Mon/Tue/Thu/Fri 5:30–9 PM + Saturday", kind: "robotics" },
   { date: "2027-02-09", title: "Test-out exam", kind: "event", note: "After this, that time goes back to PSAT & projects" },
   { date: "2027-03-19", title: "SMSEF — Science & Engineering Fair", time: "9:00 AM – 3:00 PM", kind: "event" },
-  { date: "2027-03-22", title: "Invention event window (tentative)", note: "~Mar 22–26; invention gets every free slot after SMSEF", kind: "event" },
+  { date: "2027-03-22", title: "Invention Competition (tentative)", note: "~Mar 22–26; invention gets every free slot after SMSEF", kind: "event" },
   { date: "2027-04-29", title: "Robotics season ends", note: "Schedule lightens from Apr 30", kind: "robotics" },
 ];
 
@@ -243,12 +243,20 @@ function seasonWeekDay(s: string, dow: number): Block[] {
   return [];
 }
 
-function saturday(s: string): Block[] {
+function seasonSaturday(s: string): Block[] {
   return [
     { start: "09:00", end: "12:00", label: "Free time / morning", kind: "free" },
     { start: "12:00", end: "13:00", label: "PSAT — Math (60 min)", kind: "psat", detail: "Before or after robotics" },
     { start: "13:00", end: "17:00", label: "Robotics (time TBD) + free time", kind: "robotics" },
     { start: "17:00", end: "21:00", label: "Free time; one project session only if a deadline needs it", kind: "free" },
+  ];
+}
+
+// December Saturdays: no robotics and no PSAT yet (both start in January).
+function decSaturday(): Block[] {
+  return [
+    { start: "09:00", end: "11:00", label: "Optional: 60-min essay writing if behind — otherwise free", kind: "project" },
+    { start: "11:00", end: "21:00", label: "Free time, family", kind: "free" },
   ];
 }
 
@@ -292,7 +300,7 @@ export function scheduleForDate(s: string): DaySchedule {
   } else if (dow === 0) {
     blocks = sunday(s);
   } else if (dow === 6) {
-    blocks = phase.key === "post" ? [{ start: "00:00", end: "23:59", label: "Free day", kind: "free" }] : saturday(s);
+    blocks = phase.key === "season" ? seasonSaturday(s) : phase.key === "dec" ? decSaturday() : [{ start: "00:00", end: "23:59", label: "Free day", kind: "free" }];
   } else if (phase.key === "dec") {
     blocks = decWeekDay(s, dow);
   } else if (phase.key === "season") {
@@ -330,9 +338,20 @@ export const SCHEDULE_RULES = [
 ];
 
 export const TO_CONFIRM = [
-  "Invention event date (thought to be the week after SMSEF)",
-  "Saturday robotics hours (and whether it meets in December)",
+  "Invention competition date (thought to be the week after SMSEF, ~Mar 22–26)",
+  "Saturday robotics hours (robotics Saturdays begin in January)",
   "PSAT day in April, and PSAT 10 vs 8/9",
   "Whether robotics meets over Christmas break",
   "What time he actually gets home from school (2:30 PM assumed)",
+];
+
+/** Big milestones, always shown on the Schedule page so they're visible from any view. */
+export const KEY_DATES: SchedEvent[] = [
+  { date: "2027-01-02", title: "PSAT diagnostic practice test", kind: "psat" },
+  { date: "2027-01-04", title: "Robotics season starts", kind: "robotics", note: "+ Saturdays begin" },
+  { date: "2027-02-09", title: "Test-out exam", kind: "event" },
+  { date: "2027-03-19", title: "SMSEF — Science & Engineering Fair", time: "9 AM – 3 PM", kind: "event" },
+  { date: "2027-03-22", title: "Invention Competition", kind: "event", note: "Tentative (~Mar 22–26)" },
+  { date: "2027-04-01", title: "PSAT 10 / 8–9 exam", kind: "psat", note: "April — school picks the exact day" },
+  { date: "2027-04-29", title: "Robotics season ends", kind: "robotics" },
 ];
