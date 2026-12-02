@@ -121,14 +121,14 @@ export function phaseFor(s: string): Phase {
 
 const EVENTS: SchedEvent[] = [
   // Christmas break sessions (mornings / early afternoon)
-  { date: "2026-12-21", title: "Invention: concept & materials list", time: "90 min", kind: "project" },
+  { date: "2026-12-21", title: "Invention: refine design & plan the build", time: "90 min", kind: "project" },
   { date: "2026-12-22", title: "Test-out exam prep", time: "60 min", kind: "project" },
   { date: "2026-12-23", title: "Science & Engineering: experiment design", time: "90 min", kind: "project" },
   { date: "2026-12-24", title: "Christmas — off", kind: "off" },
   { date: "2026-12-25", title: "Christmas — off", kind: "off" },
   { date: "2026-12-26", title: "Christmas — off", kind: "off" },
   { date: "2026-12-27", title: "Christmas — off", kind: "off" },
-  { date: "2026-12-28", title: "Invention: design sketches", time: "90 min", kind: "project" },
+  { date: "2026-12-28", title: "Invention: start prototype build", time: "90 min", kind: "project" },
   { date: "2026-12-29", title: "Test-out exam prep", time: "60 min", kind: "project" },
   { date: "2026-12-30", title: "Science & Engineering: gather materials", time: "90 min", kind: "project" },
   { date: "2026-12-31", title: "New Year's — off", kind: "off" },
@@ -169,8 +169,20 @@ function wedProject(s: string): string {
   return "Project block";
 }
 
-// December-weeks focus block (Mon/Wed/Fri 4:45–5:30).
-function decFocus(dow: number): { label: string; detail: string } {
+// December-weeks focus block (Mon/Wed/Fri 4:45–5:30), by date so invention can
+// start before Christmas break alongside test-out and Science & Engineering.
+const DEC_FOCUS: Record<string, { label: string; detail: string }> = {
+  "2026-12-02": { label: "Science & Engineering", detail: "Research question & hypothesis" },
+  "2026-12-04": { label: "Invention: problem & concept", detail: "Define the problem; first concept" },
+  "2026-12-07": { label: "Test-out: study", detail: "Topics, notes, practice questions" },
+  "2026-12-09": { label: "Science & Engineering", detail: "Experiment design" },
+  "2026-12-11": { label: "Invention: materials list", detail: "What to build it from" },
+  "2026-12-14": { label: "Test-out: study", detail: "Topics, notes, practice questions" },
+  "2026-12-16": { label: "Invention: design sketches", detail: "Sketch and refine the design" },
+  "2026-12-18": { label: "Test-out: essay", detail: "Outline → draft → revise" },
+};
+function decFocus(s: string, dow: number): { label: string; detail: string } {
+  if (DEC_FOCUS[s]) return DEC_FOCUS[s];
   if (dow === 1) return { label: "Test-out: study", detail: "Topics, notes, practice questions" };
   if (dow === 3) return { label: "Science & Engineering", detail: "Research question & hypothesis" };
   return { label: "Test-out: essay", detail: "Outline → draft → revise" }; // Fri
@@ -194,7 +206,7 @@ function decWeekDay(s: string, dow: number): Block[] {
     ];
   }
   // Mon/Wed/Fri — focus block
-  const f = decFocus(dow);
+  const f = decFocus(s, dow);
   return [
     ...base,
     { start: "16:30", end: "16:45", label: "Break", kind: "free" },
@@ -347,6 +359,7 @@ export const TO_CONFIRM = [
 
 /** Big milestones, always shown on the Schedule page so they're visible from any view. */
 export const KEY_DATES: SchedEvent[] = [
+  { date: "2026-12-04", title: "Invention work begins", kind: "project", note: "Concept → materials → sketches in December" },
   { date: "2027-01-02", title: "PSAT diagnostic practice test", kind: "psat" },
   { date: "2027-01-04", title: "Robotics season starts", kind: "robotics", note: "+ Saturdays begin" },
   { date: "2027-02-09", title: "Test-out exam", kind: "event" },
