@@ -101,8 +101,8 @@ export const MONTHS = ["January", "February", "March", "April", "May", "June", "
 export const MON_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 export const DOW_ABBR = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-/** Last day the written plan covers (robotics season end). */
-export const PLAN_END = "2027-04-29";
+/** Last day the written plan covers (algebra test-out exam). */
+export const PLAN_END = "2027-05-15";
 
 // ---------- phases -----------------------------------------------------------
 
@@ -112,7 +112,8 @@ const PHASES: Phase[] = [
   { key: "dec", label: "December school weeks", start: "2026-12-01", end: "2026-12-18" },
   { key: "break", label: "Christmas break", start: "2026-12-19", end: "2027-01-03" },
   { key: "season", label: "Robotics season", start: "2027-01-04", end: "2027-04-29" },
-  { key: "post", label: "After robotics season", start: "2027-04-30", end: "2027-12-31" },
+  { key: "algebra", label: "Algebra test-out sprint", start: "2027-04-30", end: "2027-05-15" },
+  { key: "post", label: "After the algebra test-out", start: "2027-05-16", end: "2027-12-31" },
 ];
 
 export function phaseFor(s: string): Phase {
@@ -136,6 +137,7 @@ const EVENTS: SchedEvent[] = [
   { date: "2027-03-19", title: "SMSEF — Science & Engineering Fair", time: "9:00 AM – 3:00 PM", kind: "event" },
   { date: "2027-03-22", title: "Invention Competition (tentative)", note: "~Mar 22–26; invention gets every free slot after SMSEF", kind: "event" },
   { date: "2027-04-29", title: "Robotics season ends", note: "Schedule lightens from Apr 30", kind: "robotics" },
+  { date: "2027-05-15", title: "Algebra test-out exam", note: "Study ramps up from March", kind: "event" },
 ];
 
 export function eventsForDate(s: string): SchedEvent[] {
@@ -194,10 +196,11 @@ const WED_PROJECT: Record<string, string> = {
   "2027-03-10": "Science & Engineering: board & practice talk",
   "2027-03-17": "Science & Engineering: practice talk",
   "2027-03-24": "Invention: finish & rehearse",
-  "2027-03-31": "Invention: finish & rehearse",
+  "2027-03-31": "Algebra test-out: study",
 };
 function wedProject(s: string): string {
   if (WED_PROJECT[s]) return WED_PROJECT[s];
+  if (s >= "2027-03-31") return "Algebra test-out: study";
   if (s >= "2027-03-24") return "Invention: finish & rehearse";
   if (s > "2027-03-19") return "Free hour";
   return "Project block";
@@ -290,11 +293,31 @@ function seasonWeekDay(s: string, dow: number): Block[] {
 }
 
 function seasonSaturday(s: string): Block[] {
+  const algebra = s >= "2027-03-01"; // algebra test-out study starts in March
   return [
-    { start: "09:00", end: "12:00", label: "Free time / morning", kind: "free" },
+    { start: "09:00", end: algebra ? "10:45" : "12:00", label: "Free time / morning", kind: "free" },
+    ...(algebra ? [{ start: "10:45", end: "11:45", label: "Algebra test-out: study", kind: "project" as BlockKind, detail: "Exam May 15 — start light, build up" }] : []),
     { start: "12:00", end: "13:00", label: "PSAT — Math (60 min)", kind: "psat", detail: "Before or after robotics" },
     { start: "13:00", end: "17:00", label: "Robotics (time TBD) + free time", kind: "robotics" },
     { start: "17:00", end: "21:00", label: "Free time; one project session only if a deadline needs it", kind: "free" },
+  ];
+}
+
+// After robotics ends (Apr 30 – May 15): the algebra test-out sprint. Robotics is
+// over, so weekday afternoons go to algebra until the May 15 exam. (Sundays are
+// handled by the Sunday template, which switches its review block to algebra.)
+function algebraSprintDay(dow: number): Block[] {
+  if (dow === 6) {
+    return [
+      { start: "09:30", end: "11:00", label: "Algebra test-out: study", kind: "project", detail: "Practice problems & review" },
+      { start: "11:00", end: "21:00", label: "Free time, family", kind: "free" },
+    ];
+  }
+  return [
+    { start: "14:30", end: "15:30", label: "Dog, eat, snack, decompress", kind: "personal" },
+    { start: "15:30", end: "16:30", label: "Homework", kind: "homework" },
+    { start: "16:30", end: "18:00", label: "Algebra test-out: study", kind: "project", detail: "Practice sets, weak spots — exam May 15" },
+    { start: "18:00", end: "21:00", label: "Dinner, free time, family", kind: "free" },
   ];
 }
 
@@ -309,7 +332,8 @@ function decSaturday(): Block[] {
 }
 
 function sunday(s: string): Block[] {
-  const review = s <= "2027-02-06" ? "Test-out review" : "PSAT mixed practice";
+  const review = s <= "2027-02-06" ? "Test-out review" : s >= "2027-04-30" ? "Algebra test-out: study" : "PSAT mixed practice";
+  const reviewKind: BlockKind = s <= "2027-02-06" ? "project" : s >= "2027-04-30" ? "project" : "psat";
   return [
     { start: "09:00", end: "13:00", label: "Church & family", kind: "family" },
     { start: "13:00", end: "16:00", label: "Family meal", kind: "family" },
@@ -317,7 +341,7 @@ function sunday(s: string): Block[] {
     { start: "16:30", end: "17:30", label: "Wash & dry laundry", kind: "personal" },
     { start: "17:30", end: "18:00", label: "Fold & put away", kind: "personal" },
     { start: "18:00", end: "18:30", label: "Organize room & backpack; check the week's assignments", kind: "homework" },
-    { start: "18:30", end: "19:30", label: review, kind: s <= "2027-02-06" ? "project" : "psat" },
+    { start: "18:30", end: "19:30", label: review, kind: reviewKind },
     { start: "19:30", end: "21:00", label: "Lay out Monday's clothes, relax, bed", kind: "personal" },
   ];
 }
@@ -352,11 +376,13 @@ export function scheduleForDate(s: string): DaySchedule {
   } else if (dow === 0) {
     blocks = sunday(s);
   } else if (dow === 6) {
-    blocks = phase.key === "season" ? seasonSaturday(s) : phase.key === "dec" ? decSaturday() : [{ start: "00:00", end: "23:59", label: "Free day", kind: "free" }];
+    blocks = phase.key === "season" ? seasonSaturday(s) : phase.key === "dec" ? decSaturday() : phase.key === "algebra" ? algebraSprintDay(6) : [{ start: "00:00", end: "23:59", label: "Free day", kind: "free" }];
   } else if (phase.key === "dec") {
     blocks = decWeekDay(s, dow);
   } else if (phase.key === "season") {
     blocks = seasonWeekDay(s, dow);
+  } else if (phase.key === "algebra") {
+    blocks = algebraSprintDay(dow);
   } else {
     // December-style light default for post-season / other weekdays.
     blocks = [
@@ -408,7 +434,9 @@ export const TIMELINE: { when: string; what: string; means: string }[] = [
   { when: "Fri, Mar 19", what: "SMSEF, 9:00 AM – 3:00 PM", means: "Science & Engineering Fair day." },
   { when: "~Mar 22 – 26", what: "Invention competition (tentative)", means: "Invention gets every free project slot after SMSEF." },
   { when: "April", what: "PSAT (school picks the day)", means: "Final PSAT review." },
-  { when: "Thu, Apr 29", what: "Robotics season ends", means: "Schedule lightens from Apr 30." },
+  { when: "Thu, Apr 29", what: "Robotics season ends", means: "Schedule lightens from Apr 30 — and the algebra test-out sprint begins." },
+  { when: "Apr 30 – May 15", what: "Algebra test-out sprint", means: "Robotics is over, so weekday afternoons and weekends focus on algebra." },
+  { when: "Sat, May 15", what: "Algebra test-out exam", means: "Studying started in March and ramped up after robotics ended." },
 ];
 
 export const PSAT_SESSIONS: { day: string; focus: string; parts: string[] }[] = [
@@ -430,6 +458,7 @@ export const PROJECT_MILESTONES: { project: string; deadline: string; dec: strin
   { project: "Science & Engineering (SMSEF)", deadline: "Fri, Mar 19", dec: "Question, hypothesis, experiment design", janFeb: "Experiments, data, analysis", marApr: "Board, report, practice talk, compete Mar 19" },
   { project: "Invention", deadline: "~week of Mar 22", dec: "Problem, concept, materials list, sketches (starts Dec 4)", janFeb: "Build & test (break + Feb Wednesdays)", marApr: "Finish & rehearse after SMSEF" },
   { project: "PSAT", deadline: "April", dec: "Diagnostic test over break", janFeb: "Weekly practice", marApr: "Practice tests, April exam" },
+  { project: "Algebra test-out", deadline: "Sat, May 15", dec: "—", janFeb: "—", marApr: "Start in March (Wednesdays + Saturdays); daily sprint after robotics ends Apr 29" },
 ];
 
 export const WEEKEND_NOTES = [
@@ -449,4 +478,5 @@ export const KEY_DATES: SchedEvent[] = [
   { date: "2027-03-22", title: "Invention Competition", kind: "event", note: "Tentative (~Mar 22–26)" },
   { date: "2027-04-01", title: "PSAT 10 / 8–9 exam", kind: "psat", note: "April — school picks the exact day" },
   { date: "2027-04-29", title: "Robotics season ends", kind: "robotics" },
+  { date: "2027-05-15", title: "Algebra test-out exam", kind: "event", note: "Study starts in March" },
 ];
