@@ -1,0 +1,338 @@
+/**
+ * Schedule model for the 2026–2027 plan (Dec 2026 – Apr 2027).
+ *
+ * Everything here is a fixed plan rather than per-student data, so it lives in
+ * code: the Schedule page renders Day / Week / Month views from it. Times are
+ * local "HH:MM" (24h). Update the PHASES, templates, and EVENTS below as the
+ * "still to confirm" items firm up.
+ */
+
+export type BlockKind =
+  | "personal"
+  | "homework"
+  | "project"
+  | "robotics"
+  | "psat"
+  | "meal"
+  | "family"
+  | "free"
+  | "event"
+  | "off";
+
+export type Block = { start: string; end: string; label: string; kind: BlockKind; detail?: string };
+
+export type DaySchedule = {
+  iso: string;
+  dow: number; // 0=Sun..6=Sat
+  phase: string;
+  phaseLabel: string;
+  blocks: Block[];
+  events: SchedEvent[];
+};
+
+export type SchedEvent = {
+  date: string; // YYYY-MM-DD
+  title: string;
+  time?: string;
+  kind: BlockKind;
+  note?: string;
+};
+
+export const KIND_COLOR: Record<BlockKind, [string, string]> = {
+  personal: ["#f3f2ee", "#6b7079"],
+  homework: ["#eaf1fe", "#2563bd"],
+  project: ["#f3eefe", "#7c3aed"],
+  robotics: ["#fef0e7", "#c2410c"],
+  psat: ["#eef0fc", "#4338ca"],
+  meal: ["#faf6f0", "#8a7a63"],
+  family: ["#eafaf1", "#1b9e5f"],
+  free: ["#faf9f7", "#9aa0ab"],
+  event: ["#fef2f2", "#dc2626"],
+  off: ["#f0fdf4", "#1b9e5f"],
+};
+
+export const KIND_LABEL: Record<BlockKind, string> = {
+  personal: "Personal",
+  homework: "Homework",
+  project: "Project",
+  robotics: "Robotics",
+  psat: "PSAT",
+  meal: "Meal",
+  family: "Family",
+  free: "Free",
+  event: "Event",
+  off: "Off",
+};
+
+// ---------- date helpers -----------------------------------------------------
+
+export function iso(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+export function parseIso(s: string): Date {
+  return new Date(s + "T00:00:00");
+}
+export function addDays(s: string, n: number): string {
+  const d = parseIso(s);
+  d.setDate(d.getDate() + n);
+  return iso(d);
+}
+/** Monday-start week containing `s`. */
+export function weekStart(s: string): string {
+  const d = parseIso(s);
+  const dow = d.getDay(); // 0 Sun
+  const diff = dow === 0 ? -6 : 1 - dow;
+  return addDays(s, diff);
+}
+export function to12h(hhmm: string): string {
+  const [h, m] = hhmm.split(":").map(Number);
+  const ap = h >= 12 ? "pm" : "am";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return m === 0 ? `${h12} ${ap}` : `${h12}:${String(m).padStart(2, "0")} ${ap}`;
+}
+export function blockRange(b: Block): string {
+  return `${to12h(b.start)}–${to12h(b.end)}`;
+}
+
+export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+export const MON_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const DOW_ABBR = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+// ---------- phases -----------------------------------------------------------
+
+type Phase = { key: string; label: string; start: string; end: string };
+
+const PHASES: Phase[] = [
+  { key: "dec", label: "December school weeks", start: "2026-12-01", end: "2026-12-18" },
+  { key: "break", label: "Christmas break", start: "2026-12-19", end: "2027-01-03" },
+  { key: "season", label: "Robotics season", start: "2027-01-04", end: "2027-04-29" },
+  { key: "post", label: "After robotics season", start: "2027-04-30", end: "2027-12-31" },
+];
+
+export function phaseFor(s: string): Phase {
+  for (const p of PHASES) if (s >= p.start && s <= p.end) return p;
+  return { key: "other", label: "Open schedule", start: s, end: s };
+}
+
+// ---------- fixed events & break sessions -----------------------------------
+
+const EVENTS: SchedEvent[] = [
+  // Christmas break sessions (mornings / early afternoon)
+  { date: "2026-12-21", title: "Invention: concept & materials list", time: "90 min", kind: "project" },
+  { date: "2026-12-22", title: "Test-out exam prep", time: "60 min", kind: "project" },
+  { date: "2026-12-23", title: "Science & Engineering: experiment design", time: "90 min", kind: "project" },
+  { date: "2026-12-24", title: "Christmas — off", kind: "off" },
+  { date: "2026-12-25", title: "Christmas — off", kind: "off" },
+  { date: "2026-12-26", title: "Christmas — off", kind: "off" },
+  { date: "2026-12-27", title: "Christmas — off", kind: "off" },
+  { date: "2026-12-28", title: "Invention: design sketches", time: "90 min", kind: "project" },
+  { date: "2026-12-29", title: "Test-out exam prep", time: "60 min", kind: "project" },
+  { date: "2026-12-30", title: "Science & Engineering: gather materials", time: "90 min", kind: "project" },
+  { date: "2026-12-31", title: "New Year's — off", kind: "off" },
+  { date: "2027-01-01", title: "New Year's — off", kind: "off" },
+  { date: "2027-01-02", title: "PSAT diagnostic practice test", time: "~2 hrs", kind: "psat" },
+  // Season + milestones
+  { date: "2027-01-04", title: "Robotics season starts", note: "Mon/Tue/Thu/Fri 5:30–9 PM + Saturday", kind: "robotics" },
+  { date: "2027-02-09", title: "Test-out exam", kind: "event", note: "After this, that time goes back to PSAT & projects" },
+  { date: "2027-03-19", title: "SMSEF — Science & Engineering Fair", time: "9:00 AM – 3:00 PM", kind: "event" },
+  { date: "2027-03-22", title: "Invention event window (tentative)", note: "~Mar 22–26; invention gets every free slot after SMSEF", kind: "event" },
+  { date: "2027-04-29", title: "Robotics season ends", note: "Schedule lightens from Apr 30", kind: "robotics" },
+];
+
+export function eventsForDate(s: string): SchedEvent[] {
+  return EVENTS.filter((e) => e.date === s);
+}
+
+// Wednesday project rotation during robotics season (by date).
+const WED_PROJECT: Record<string, string> = {
+  "2027-01-06": "Science & Engineering: run experiments",
+  "2027-01-13": "Test-out exam prep",
+  "2027-01-20": "Science & Engineering: run experiments",
+  "2027-01-27": "Test-out exam prep",
+  "2027-02-03": "Test-out final review (exam Tue Feb 9)",
+  "2027-02-10": "Science & Engineering: data & report",
+  "2027-02-17": "Invention: build & test",
+  "2027-02-24": "Science & Engineering: report & board",
+  "2027-03-03": "Invention: build & test",
+  "2027-03-10": "Science & Engineering: board & practice talk",
+  "2027-03-17": "Science & Engineering: practice talk",
+  "2027-03-24": "Invention: finish & rehearse",
+  "2027-03-31": "Invention: finish & rehearse",
+};
+function wedProject(s: string): string {
+  if (WED_PROJECT[s]) return WED_PROJECT[s];
+  if (s >= "2027-03-24") return "Invention: finish & rehearse";
+  if (s > "2027-03-19") return "Free hour";
+  return "Project block";
+}
+
+// December-weeks focus block (Mon/Wed/Fri 4:45–5:30).
+function decFocus(dow: number): { label: string; detail: string } {
+  if (dow === 1) return { label: "Test-out: study", detail: "Topics, notes, practice questions" };
+  if (dow === 3) return { label: "Science & Engineering", detail: "Research question & hypothesis" };
+  return { label: "Test-out: essay", detail: "Outline → draft → revise" }; // Fri
+}
+
+// ---------- daily templates --------------------------------------------------
+
+function decWeekDay(s: string, dow: number): Block[] {
+  const base: Block[] = [
+    { start: "14:30", end: "15:30", label: "Dog, eat, snack, decompress", kind: "personal" },
+    { start: "15:30", end: "16:30", label: "Homework", kind: "homework" },
+  ];
+  if (dow === 2 || dow === 4) {
+    // Tue/Thu — robotics night
+    return [
+      ...base,
+      { start: "16:30", end: "17:30", label: "Free time", kind: "free" },
+      { start: "17:30", end: "18:00", label: "Dinner, travel", kind: "meal" },
+      { start: "18:00", end: "20:00", label: "Robotics", kind: "robotics" },
+      { start: "20:00", end: "21:00", label: "Home, wind down, bed", kind: "personal" },
+    ];
+  }
+  // Mon/Wed/Fri — focus block
+  const f = decFocus(dow);
+  return [
+    ...base,
+    { start: "16:30", end: "16:45", label: "Break", kind: "free" },
+    { start: "16:45", end: "17:30", label: f.label, kind: "project", detail: f.detail },
+    { start: "17:30", end: "18:00", label: "Dinner", kind: "meal" },
+    { start: "18:00", end: "20:00", label: "Free time, family", kind: "family" },
+    { start: "20:00", end: "21:00", label: "Wind down, bed on time", kind: "personal" },
+  ];
+}
+
+function seasonWeekDay(s: string, dow: number): Block[] {
+  const base: Block[] = [{ start: "14:30", end: "15:30", label: "Dog, eat, snack, decompress", kind: "personal" }];
+  if (dow === 1 || dow === 2 || dow === 4) {
+    // Mon/Tue/Thu — robotics
+    return [
+      ...base,
+      { start: "15:30", end: "16:30", label: "Homework", kind: "homework" },
+      { start: "16:30", end: "17:00", label: "Get ready for robotics", kind: "personal" },
+      { start: "17:00", end: "17:30", label: "Dinner, travel", kind: "meal" },
+      { start: "17:30", end: "21:00", label: "Robotics", kind: "robotics" },
+      { start: "21:00", end: "21:45", label: "Home, shower, bed", kind: "personal" },
+    ];
+  }
+  if (dow === 3) {
+    // Wednesday — project block
+    return [
+      ...base,
+      { start: "15:30", end: "16:30", label: "Homework", kind: "homework" },
+      { start: "16:30", end: "16:45", label: "Break", kind: "free" },
+      { start: "16:45", end: "17:45", label: wedProject(s), kind: "project" },
+      { start: "17:45", end: "18:30", label: "Dinner, free time", kind: "meal" },
+      { start: "18:30", end: "21:00", label: "Free time, bed on time", kind: "free" },
+    ];
+  }
+  if (dow === 5) {
+    // Friday — PSAT R&W then robotics
+    return [
+      ...base,
+      { start: "15:30", end: "16:00", label: "Homework", kind: "homework" },
+      { start: "16:00", end: "17:00", label: "PSAT — Reading & Writing", kind: "psat", detail: "Vocab, reading, grammar, review" },
+      { start: "17:00", end: "17:30", label: "Dinner, travel", kind: "meal" },
+      { start: "17:30", end: "21:00", label: "Robotics", kind: "robotics" },
+      { start: "21:00", end: "21:45", label: "Home, shower, bed", kind: "personal" },
+    ];
+  }
+  return [];
+}
+
+function saturday(s: string): Block[] {
+  return [
+    { start: "09:00", end: "12:00", label: "Free time / morning", kind: "free" },
+    { start: "12:00", end: "13:00", label: "PSAT — Math (60 min)", kind: "psat", detail: "Before or after robotics" },
+    { start: "13:00", end: "17:00", label: "Robotics (time TBD) + free time", kind: "robotics" },
+    { start: "17:00", end: "21:00", label: "Free time; one project session only if a deadline needs it", kind: "free" },
+  ];
+}
+
+function sunday(s: string): Block[] {
+  const review = s <= "2027-02-09" ? "Test-out review" : "PSAT mixed practice";
+  return [
+    { start: "09:00", end: "13:00", label: "Church & family", kind: "family" },
+    { start: "13:00", end: "16:00", label: "Family meal", kind: "family" },
+    { start: "16:00", end: "16:30", label: "Home, decompress", kind: "personal" },
+    { start: "16:30", end: "17:30", label: "Wash & dry laundry", kind: "personal" },
+    { start: "17:30", end: "18:00", label: "Fold & put away", kind: "personal" },
+    { start: "18:00", end: "18:30", label: "Organize room & backpack; check the week's assignments", kind: "homework" },
+    { start: "18:30", end: "19:30", label: review, kind: s <= "2027-02-09" ? "project" : "psat" },
+    { start: "19:30", end: "21:00", label: "Lay out Monday's clothes, relax, bed", kind: "personal" },
+  ];
+}
+
+// ---------- assembly ---------------------------------------------------------
+
+export function scheduleForDate(s: string): DaySchedule {
+  const d = parseIso(s);
+  const dow = d.getDay();
+  const phase = phaseFor(s);
+  const events = eventsForDate(s);
+  const isOff = events.some((e) => e.kind === "off");
+
+  let blocks: Block[] = [];
+  if (isOff) {
+    blocks = [{ start: "00:00", end: "23:59", label: events.find((e) => e.kind === "off")!.title, kind: "off" }];
+  } else if (phase.key === "break") {
+    // Break: the day's session (if any) plus "rest of the day is his".
+    const session = events.find((e) => e.kind === "project" || e.kind === "psat");
+    if (session) {
+      blocks = [
+        { start: "10:00", end: "12:00", label: session.title, kind: session.kind, detail: session.time },
+        { start: "12:00", end: "23:59", label: "Free — every other hour is his", kind: "free" },
+      ];
+    } else {
+      blocks = [{ start: "00:00", end: "23:59", label: dow === 0 ? "Family, laundry, get ready for the week" : "Free day", kind: dow === 0 ? "family" : "free" }];
+    }
+  } else if (dow === 0) {
+    blocks = sunday(s);
+  } else if (dow === 6) {
+    blocks = phase.key === "post" ? [{ start: "00:00", end: "23:59", label: "Free day", kind: "free" }] : saturday(s);
+  } else if (phase.key === "dec") {
+    blocks = decWeekDay(s, dow);
+  } else if (phase.key === "season") {
+    blocks = seasonWeekDay(s, dow);
+  } else {
+    // December-style light default for post-season / other weekdays.
+    blocks = [
+      { start: "14:30", end: "15:30", label: "Dog, eat, snack, decompress", kind: "personal" },
+      { start: "15:30", end: "16:30", label: "Homework", kind: "homework" },
+      { start: "16:30", end: "21:00", label: "Free time, family", kind: "free" },
+    ];
+  }
+
+  return { iso: s, dow, phase: phase.key, phaseLabel: phase.label, blocks, events };
+}
+
+/** Lightweight day summary for the month grid. */
+export function daySummary(s: string): { kinds: BlockKind[]; hasEvent: boolean; off: boolean } {
+  const day = scheduleForDate(s);
+  const kinds = new Set<BlockKind>();
+  for (const b of day.blocks) if (["robotics", "psat", "project", "event"].includes(b.kind)) kinds.add(b.kind);
+  for (const e of day.events) if (["event", "robotics", "psat", "project"].includes(e.kind)) kinds.add(e.kind);
+  return { kinds: [...kinds], hasEvent: day.events.some((e) => e.kind === "event"), off: day.blocks.some((b) => b.kind === "off") };
+}
+
+/** The rules everything else follows. */
+export const SCHEDULE_RULES = [
+  "2:30–3:30 PM every school day is his: dog, food, snack, decompress.",
+  "Homework always comes first. If it runs long, the project or study block shrinks — not sleep.",
+  "No studying after robotics.",
+  "Wednesday = one protected 1-hour project block (4:45–5:45 PM); the project rotates.",
+  "PSAT is Friday, Saturday, Sunday — 60 minutes each. Never Mon–Thu.",
+  "Sunday = church, family meal, laundry, getting ready for the week.",
+  "Aim for 8–10 hours of sleep.",
+];
+
+export const TO_CONFIRM = [
+  "Invention event date (thought to be the week after SMSEF)",
+  "Saturday robotics hours (and whether it meets in December)",
+  "PSAT day in April, and PSAT 10 vs 8/9",
+  "Whether robotics meets over Christmas break",
+  "What time he actually gets home from school (2:30 PM assumed)",
+];

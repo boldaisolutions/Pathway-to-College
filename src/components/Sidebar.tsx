@@ -25,6 +25,7 @@ const NAV: NavGroup[] = [
     label: "Overview",
     items: [
       { icon: "home", label: "Dashboard", href: "/dashboard", ready: true },
+      { icon: "calendar", label: "Schedule", href: "/schedule", ready: true },
       { icon: "calendar", label: "Deadlines", href: "/deadlines", ready: true },
       { icon: "coach", label: "AI Coach", href: "/coach", badge: "AI", ready: true },
     ],
