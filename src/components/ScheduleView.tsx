@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
   scheduleForDate,
   daySummary,
@@ -22,6 +23,8 @@ import {
   type BlockKind,
   type DaySchedule,
 } from "@/lib/schedule";
+import { CHECKABLE_KINDS, pointsFor, blockKey, levelFor } from "@/lib/engagement";
+import { toggleCompletion } from "@/app/(app)/schedule/actions";
 
 const DOW_FULL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -30,13 +33,45 @@ function prettyDate(s: string): string {
   return `${DOW_FULL[d.getDay()]}, ${MON_ABBR[d.getMonth()]} ${d.getDate()}`;
 }
 
-export function ScheduleView({ today }: { today: string }) {
+export function ScheduleView({ today, doneKeys, points, streak }: { today: string; doneKeys: string[]; points: number; streak: number }) {
+  const router = useRouter();
   const [tab, setTab] = useState<"today" | "week" | "month">("today");
   const [anchor, setAnchor] = useState(today);
+  const [done, setDone] = useState<Set<string>>(new Set(doneKeys));
+  const [pts, setPts] = useState(points);
+  const [, start] = useTransition();
+  const [toast, setToast] = useState<string | null>(null);
+
+  function toggle(dateIso: string, b: Block) {
+    const key = blockKey(dateIso, b.label);
+    const isDone = done.has(key);
+    const p = pointsFor(b.kind);
+    // optimistic
+    const next = new Set(done);
+    if (isDone) { next.delete(key); setPts((x) => Math.max(0, x - p)); }
+    else {
+      next.add(key); setPts((x) => x + p);
+      setToast(`+${p} points${b.kind === "robotics" ? " · robotics 🤖" : ""}`);
+      setTimeout(() => setToast(null), 1600);
+    }
+    setDone(next);
+    start(async () => {
+      await toggleCompletion({ itemKey: key, kind: b.kind, label: b.label, points: p, doneOn: dateIso });
+      router.refresh();
+    });
+  }
 
   return (
     <div className="space-y-[18px]">
-      {/* Tabs */}
+      {toast && (
+        <div className="pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 animate-pw-fade rounded-pill bg-ink px-5 py-2.5 text-[14px] font-bold text-white shadow-lg">
+          {toast}
+        </div>
+      )}
+
+      {/* Stats + tabs */}
+      <StatsBar streak={streak} points={pts} today={today} done={done} />
+
       <div className="flex items-center justify-between gap-3">
         <div className="inline-flex rounded-card border border-border bg-surface p-1">
           {(["today", "week", "month"] as const).map((t) => (
@@ -60,7 +95,7 @@ export function ScheduleView({ today }: { today: string }) {
       {/* Always-visible key dates (top, so upcoming milestones are never missed) */}
       <KeyDatesStrip today={today} onPick={(s) => { setAnchor(s); setTab("today"); }} />
 
-      {tab === "today" && <TodayView day={scheduleForDate(anchor)} isToday={anchor === today} onShift={(n) => setAnchor(addDays(anchor, n))} />}
+      {tab === "today" && <TodayView day={scheduleForDate(anchor)} isToday={anchor === today} done={done} onToggle={toggle} onShift={(n) => setAnchor(addDays(anchor, n))} />}
       {tab === "week" && <WeekView anchor={anchor} today={today} onShift={(n) => setAnchor(addDays(anchor, n * 7))} onPick={(s) => { setAnchor(s); setTab("today"); }} />}
       {tab === "month" && <MonthView anchor={anchor} today={today} onShift={(n) => setAnchor(shiftMonth(anchor, n))} onPick={(s) => { setAnchor(s); setTab("today"); }} />}
 
@@ -88,9 +123,50 @@ export function ScheduleView({ today }: { today: string }) {
   );
 }
 
+// ---------- stats bar --------------------------------------------------------
+
+function StatsBar({ streak, points, today, done }: { streak: number; points: number; today: string; done: Set<string> }) {
+  const lvl = levelFor(points);
+  const todays = scheduleForDate(today).blocks.filter((b) => CHECKABLE_KINDS.includes(b.kind));
+  const doneToday = todays.filter((b) => done.has(blockKey(today, b.label))).length;
+  const pct = lvl.next ? Math.min(100, Math.round(((points - lvl.floor) / (lvl.next - lvl.floor)) * 100)) : 100;
+
+  return (
+    <div className="grid grid-cols-2 gap-[12px] md:grid-cols-4">
+      <StatTile value={String(streak)} label={streak === 1 ? "day streak" : "day streak"} emoji="🔥" tint={["#fef0e7", "#c2410c"]} />
+      <StatTile value={points.toLocaleString()} label="points" emoji="⭐" tint={["#eef0fc", "#4338ca"]} />
+      <StatTile value={`${doneToday}/${todays.length || 0}`} label="done today" emoji="✅" tint={["#eafaf1", "#047857"]} />
+      <div className="card flex flex-col justify-center p-4">
+        <div className="flex items-center justify-between">
+          <span className="text-[12.5px] font-bold text-ink-2">Lv {lvl.level} · {lvl.title}</span>
+          {lvl.next && <span className="font-mono text-[11px] text-ink-subtle">{lvl.next - points} to go</span>}
+        </div>
+        <div className="mt-2 h-[7px] overflow-hidden rounded-pill bg-border">
+          <div className="h-full rounded-pill bg-gradient-to-r from-accent to-accent-deeper" style={{ width: `${pct}%` }} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StatTile({ value, label, emoji, tint }: { value: string; label: string; emoji: string; tint: [string, string] }) {
+  return (
+    <div className="card flex items-center gap-3 p-4">
+      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] text-[20px]" style={{ background: tint[0] }}>{emoji}</div>
+      <div>
+        <div className="display-number text-[24px] leading-none" style={{ color: tint[1] }}>{value}</div>
+        <div className="mt-1 text-[11.5px] text-ink-muted">{label}</div>
+      </div>
+    </div>
+  );
+}
+
 // ---------- Today ------------------------------------------------------------
 
-function TodayView({ day, isToday, onShift }: { day: DaySchedule; isToday: boolean; onShift: (n: number) => void }) {
+function TodayView({ day, isToday, done, onToggle, onShift }: { day: DaySchedule; isToday: boolean; done: Set<string>; onToggle: (dateIso: string, b: Block) => void; onShift: (n: number) => void }) {
+  const checkable = day.blocks.filter((b) => CHECKABLE_KINDS.includes(b.kind));
+  const doneCount = checkable.filter((b) => done.has(blockKey(day.iso, b.label))).length;
+
   return (
     <div className="space-y-[14px]">
       <Header title={prettyDate(day.iso)} badge={isToday ? "Today" : undefined} sub={day.phaseLabel} onPrev={() => onShift(-1)} onNext={() => onShift(1)} />
@@ -108,20 +184,41 @@ function TodayView({ day, isToday, onShift }: { day: DaySchedule; isToday: boole
         </div>
       )}
 
+      {checkable.length > 0 && (
+        <div className="flex items-center gap-2 text-[12.5px] text-ink-muted">
+          <span className="font-semibold text-ink-2">{doneCount}/{checkable.length}</span> checked off — tap a circle to earn points
+          {doneCount === checkable.length && checkable.length > 0 && <span className="font-bold text-success">· day complete! 🎉</span>}
+        </div>
+      )}
+
       <div className="card p-0">
         {day.blocks.map((b, i) => {
           const [bg, fg] = KIND_COLOR[b.kind];
           const allDay = b.start === "00:00" && b.end === "23:59";
+          const can = CHECKABLE_KINDS.includes(b.kind);
+          const isDone = can && done.has(blockKey(day.iso, b.label));
           return (
-            <div key={i} className="flex gap-3 border-b border-border-inner px-4 py-3 last:border-b-0">
-              <div className="w-[88px] shrink-0 pt-[1px] text-right font-mono text-[11.5px] font-semibold text-ink-subtle">
+            <div key={i} className="flex gap-3 border-b border-border-inner px-4 py-3 last:border-b-0" style={{ opacity: isDone ? 0.6 : 1 }}>
+              <div className="w-[76px] shrink-0 pt-[1px] text-right font-mono text-[11.5px] font-semibold text-ink-subtle">
                 {allDay ? "All day" : <>{to12h(b.start)}<br /><span className="text-ink-placeholder">{to12h(b.end)}</span></>}
               </div>
-              <div className="w-1 shrink-0 rounded-full" style={{ background: fg }} />
+              {can ? (
+                <button
+                  onClick={() => onToggle(day.iso, b)}
+                  className="mt-[1px] flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition"
+                  style={{ borderColor: isDone ? fg : "#cfd3da", background: isDone ? fg : "transparent" }}
+                  aria-label={isDone ? "Mark not done" : "Mark done"}
+                >
+                  {isDone && <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>}
+                </button>
+              ) : (
+                <div className="w-1 shrink-0 rounded-full" style={{ background: fg }} />
+              )}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[13.5px] font-semibold text-ink-2">{b.label}</span>
+                  <span className={`text-[13.5px] font-semibold text-ink-2 ${isDone ? "line-through" : ""}`}>{b.label}</span>
                   <span className="rounded-chip px-1.5 py-[1px] text-[10px] font-bold" style={{ background: bg, color: fg }}>{KIND_LABEL[b.kind]}</span>
+                  {can && !isDone && <span className="font-mono text-[10px] font-bold text-ink-placeholder">+{pointsFor(b.kind)}</span>}
                 </div>
                 {b.detail && <div className="mt-0.5 text-[12px] text-ink-muted">{b.detail}</div>}
               </div>
