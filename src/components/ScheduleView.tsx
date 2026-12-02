@@ -57,12 +57,13 @@ export function ScheduleView({ today }: { today: string }) {
         )}
       </div>
 
+      {/* Always-visible key dates (top, so upcoming milestones are never missed) */}
+      <KeyDatesStrip today={today} onPick={(s) => { setAnchor(s); setTab("today"); }} />
+
       {tab === "today" && <TodayView day={scheduleForDate(anchor)} isToday={anchor === today} onShift={(n) => setAnchor(addDays(anchor, n))} />}
       {tab === "week" && <WeekView anchor={anchor} today={today} onShift={(n) => setAnchor(addDays(anchor, n * 7))} onPick={(s) => { setAnchor(s); setTab("today"); }} />}
       {tab === "month" && <MonthView anchor={anchor} today={today} onShift={(n) => setAnchor(shiftMonth(anchor, n))} onPick={(s) => { setAnchor(s); setTab("today"); }} />}
 
-      {/* Always-visible key dates */}
-      <KeyDatesStrip today={today} onPick={(s) => { setAnchor(s); setTab("today"); }} />
 
       {/* Rules + to-confirm */}
       <div className="grid grid-cols-1 gap-[14px] lg:grid-cols-2">
