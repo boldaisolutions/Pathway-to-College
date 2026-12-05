@@ -133,6 +133,8 @@ const EVENTS: SchedEvent[] = [
   { date: "2027-01-01", title: "New Year's — off", kind: "off" },
   // Season + milestones
   { date: "2027-01-04", title: "Robotics season starts", note: "Mon/Tue/Thu/Fri 5:30–9 PM + Saturday", kind: "robotics" },
+  { date: "2027-01-04", title: "Anatomy study starts", note: "10 lessons, Mon/Thu 3:45–4:30 through Feb 4", kind: "event" },
+  { date: "2027-02-04", title: "Anatomy study: final review", note: "Integrated review + 20-question assessment", kind: "event" },
   { date: "2027-02-06", title: "Test-out exam", kind: "event", note: "After this, that time goes back to PSAT & projects" },
   { date: "2027-03-19", title: "SMSEF — Science & Engineering Fair", time: "9:00 AM – 3:00 PM", kind: "event" },
   { date: "2027-03-22", title: "Invention Competition (tentative)", note: "~Mar 22–26; invention gets every free slot after SMSEF", kind: "event" },
@@ -206,6 +208,21 @@ function wedProject(s: string): string {
   return "Project block";
 }
 
+// Anatomy study (research project): 10 lessons, Mon/Thu 3:45–4:30 during the
+// first five weeks of robotics season. Takes the back part of the homework hour.
+const ANATOMY_LESSONS: Record<string, { label: string; detail: string }> = {
+  "2027-01-04": { label: "Anatomy 1: Intro to Nervous Tissue", detail: "CNS vs PNS, neurons & neuroglia — draw an organization diagram" },
+  "2027-01-07": { label: "Anatomy 2: Neurons", detail: "Soma, dendrites, axon, myelin, synapses — label a neuron" },
+  "2027-01-11": { label: "Anatomy 3: Neuroglia & Myelin", detail: "Glial cell comparison chart" },
+  "2027-01-14": { label: "Anatomy 4: Gray vs White Matter", detail: "Compare brain and spinal cord cross-sections" },
+  "2027-01-18": { label: "Anatomy 5: Nervous Tissue Review", detail: "Labeling + 15-question check" },
+  "2027-01-21": { label: "Anatomy 6: Spinal Cord", detail: "Regions, horns, columns, roots, meninges — label a cross-section" },
+  "2027-01-25": { label: "Anatomy 7: Spinal Nerves & Pathways", detail: "Sensory/motor pathways, reflex arcs" },
+  "2027-01-28": { label: "Anatomy 8: Vertebral Column", detail: "C1–C7, T1–T12, L1–L5, sacrum, coccyx" },
+  "2027-02-01": { label: "Anatomy 9: Discs & Spinal Protection", detail: "Annulus fibrosus, nucleus pulposus, foramina" },
+  "2027-02-04": { label: "Anatomy 10: Integrated Review", detail: "Full labeling + 20-question assessment" },
+};
+
 // December-weeks focus block (Mon/Wed/Fri 4:45–5:30), by date. Before break,
 // weekday focus is INVENTION and SCIENCE & ENGINEERING only — test-out study
 // and essays move to the weekends; weekdays are class work + these projects.
@@ -258,9 +275,15 @@ function seasonWeekDay(s: string, dow: number): Block[] {
   const base: Block[] = [{ start: "14:30", end: "15:30", label: "Dog, eat, snack, decompress", kind: "personal" }];
   if (dow === 1 || dow === 2 || dow === 4) {
     // Mon/Tue/Thu — robotics
+    const anatomy = ANATOMY_LESSONS[s];
     return [
       ...base,
-      { start: "15:30", end: "16:30", label: "Homework", kind: "homework" },
+      ...(anatomy
+        ? [
+            { start: "15:30", end: "15:45", label: "Homework", kind: "homework" as BlockKind },
+            { start: "15:45", end: "16:30", label: anatomy.label, kind: "project" as BlockKind, detail: anatomy.detail },
+          ]
+        : [{ start: "15:30", end: "16:30", label: "Homework", kind: "homework" as BlockKind }]),
       { start: "16:30", end: "17:00", label: "Get ready for robotics", kind: "personal" },
       { start: "17:00", end: "17:30", label: "Dinner, travel", kind: "meal" },
       { start: "17:30", end: "21:00", label: "Robotics", kind: "robotics" },
@@ -429,6 +452,7 @@ export const TIMELINE: { when: string; what: string; means: string }[] = [
   { when: "Dec 1 – 18", what: "School weeks; robotics Tue/Thu 6–8 PM", means: "Weekdays: class work + invention & Science-and-Engineering focus blocks. Test-out study and essays on the weekends." },
   { when: "Dec 19 – Jan 3", what: "Christmas break — a big push", means: "Two focused blocks per work day (invention, S&E, test-out, PSAT), around the off days. PSAT diagnostic taken over break." },
   { when: "Mon, Jan 4", what: "Back to school; robotics season starts (Mon/Tue/Thu/Fri 5:30–9 PM + Saturday)", means: "Test-out prep, S&E experiments, weekly PSAT begins." },
+  { when: "Jan 4 – Feb 4", what: "Anatomy study (research project)", means: "10 lessons, Mon/Thu 3:45–4:30: nervous tissue, spinal cord, vertebral column." },
   { when: "Sat, Feb 6", what: "Test-out exam", means: "After this, that time goes back to PSAT and projects." },
   { when: "Feb 10 – Mar 17", what: "Robotics continues", means: "S&E data, report, and board; invention build on Wednesdays." },
   { when: "Fri, Mar 19", what: "SMSEF, 9:00 AM – 3:00 PM", means: "Science & Engineering Fair day." },
@@ -457,6 +481,8 @@ export const PROJECT_MILESTONES: { project: string; deadline: string; dec: strin
   { project: "Test-out exam", deadline: "Sat, Feb 6", dec: "Study on weekends, essays on weekends, big push over break", janFeb: "Wednesday & Sunday prep; done Feb 6", marApr: "—" },
   { project: "Science & Engineering (SMSEF)", deadline: "Fri, Mar 19", dec: "Question, hypothesis, experiment design", janFeb: "Experiments, data, analysis", marApr: "Board, report, practice talk, compete Mar 19" },
   { project: "Invention", deadline: "~week of Mar 22", dec: "Problem, concept, materials list, sketches (starts Dec 4)", janFeb: "Build & test (break + Feb Wednesdays)", marApr: "Finish & rehearse after SMSEF" },
+  { project: "Anatomy study (research)", deadline: "Thu, Feb 4", dec: "—", janFeb: "10 lessons Mon/Thu Jan 4 – Feb 4; research notebook", marApr: "—" },
+  { project: "Provisional patent", deadline: "~Mar 18 (before competition)", dec: "Purpose, features, sketches in the invention notebook", janFeb: "Prior-art search; written description; drawings", marApr: "Final review and file before competition" },
   { project: "PSAT", deadline: "April", dec: "Diagnostic test over break", janFeb: "Weekly practice", marApr: "Practice tests, April exam" },
   { project: "Algebra test-out", deadline: "Sat, May 15", dec: "—", janFeb: "—", marApr: "Start in March (Wednesdays + Saturdays); daily sprint after robotics ends Apr 29" },
 ];
@@ -473,7 +499,9 @@ export const KEY_DATES: SchedEvent[] = [
   { date: "2026-12-19", title: "Christmas break — big push", kind: "project", note: "Two focused blocks per work day" },
   { date: "2027-01-02", title: "PSAT diagnostic practice test", kind: "psat" },
   { date: "2027-01-04", title: "Robotics season starts", kind: "robotics", note: "+ Saturdays begin" },
+  { date: "2027-01-04", title: "Anatomy study starts", kind: "project", note: "10 lessons, Mon/Thu 3:45–4:30 through Feb 4" },
   { date: "2027-02-06", title: "Test-out exam", kind: "event" },
+  { date: "2027-03-18", title: "Provisional patent application ready", kind: "project", note: "Target: file before showing the invention at competition" },
   { date: "2027-03-19", title: "SMSEF — Science & Engineering Fair", time: "9 AM – 3 PM", kind: "event" },
   { date: "2027-03-22", title: "Invention Competition", kind: "event", note: "Tentative (~Mar 22–26)" },
   { date: "2027-04-01", title: "PSAT 10 / 8–9 exam", kind: "psat", note: "April — school picks the exact day" },
